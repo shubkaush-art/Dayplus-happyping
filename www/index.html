@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#F4F7FB" />
+  <title>DayPulse + Happy Ping v3.1</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand-left">
+        <div class="brand-logo">DP</div>
+        <div class="brand-meta">
+          <div class="date-eyebrow" id="headerDate">WEDNESDAY, DEC 30</div>
+          <div class="clock-heading tabular">
+            <span class="live-dot"></span>
+            <span id="liveClock">09:00 AM</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-tools">
+        <button class="header-pill-btn" id="themeToggleBtn" onclick="toggleThemeQuick()" title="Switch Light / Dark">
+          <span id="themeToggleIcon">🌙</span>
+          <span id="themeToggleLabel">Dark</span>
+        </button>
+        <button class="header-pill-btn" onclick="openSettingsModal()" aria-label="Settings">⚙️</button>
+        <div class="ring-mini" onclick="switchTab('review')" title="Today's Progress">
+          <svg viewBox="0 0 44 44">
+            <defs>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#EC4899" />
+                <stop offset="50%" stop-color="#2563EB" />
+                <stop offset="100%" stop-color="#10B981" />
+              </linearGradient>
+            </defs>
+            <circle class="track" cx="22" cy="22" r="18"></circle>
+            <circle class="fill" id="headerRingFill" cx="22" cy="22" r="18" stroke-dasharray="113.1" stroke-dashoffset="113.1"></circle>
+          </svg>
+          <span class="ring-mini-text tabular" id="headerRingText">0%</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scroll Area -->
+    <main class="app-main">
+      <!-- ==================== TAB 1: TODAY (DAYPULSE + MINI HAPPY PING STRIP) ==================== -->
+      <section class="tab-view active" id="tab-today">
+        <!-- Live Happy Ping Status Strip -->
+        <div class="hp-mini-strip">
+          <div class="hp-mini-left" onclick="switchTab('happyping')">
+            <div class="hp-mini-title">💗 Happy Ping <span id="hpTodayStatusPill" style="font-size:10.5px; color:var(--pink);">● Active</span></div>
+            <div class="hp-mini-sub" id="hpTodayNextLine">Next ping in 60m · 💧 0/8 water</div>
+          </div>
+          <div class="hp-mini-actions">
+            <button class="mini-pill-act" onclick="hpLogWater(1)">💧 +1</button>
+            <button class="mini-pill-act pink" onclick="hpTriggerNow(false)">✨ Ping</button>
+          </div>
+        </div>
+
+        <!-- 3-Second Smart Quick-Add Bar -->
+        <form class="quick-add-box" onsubmit="handleQuickAdd(event)">
+          <input class="quick-add-input" id="quickAddInput" type="text"
+                 placeholder="Quick add: e.g. Walk 6:30pm 30m vibrate" autocomplete="off" />
+          <button class="quick-add-btn" type="submit">+ Add</button>
+        </form>
+
+        <!-- Hero Card -->
+        <div class="hero-card" id="heroCard">
+          <div class="hero-top">
+            <span class="hero-badge" id="heroBadge">UP NEXT</span>
+            <span class="hero-countdown tabular" id="heroCountdown">--</span>
+          </div>
+          <div class="hero-title" id="heroTitle">Ready for your day</div>
+          <div class="hero-meta" id="heroMeta">Add a task above or tap + New Task</div>
+          <div class="hero-bar" id="heroBarWrap" style="display:none;">
+            <div class="hero-bar-fill" id="heroBarFill" style="width:0%"></div>
+          </div>
+          <div class="hero-actions" id="heroActions"></div>
+        </div>
+
+        <!-- Adaptive Ripple Shifter -->
+        <div class="ripple-card" id="rippleCard">
+          <div class="ripple-head">
+            <div class="ripple-title">⏳ Running Late? Shift Remaining Tasks</div>
+            <span class="ripple-sub" id="rippleStatus">1-tap auto-resync</span>
+          </div>
+          <div class="ripple-btns">
+            <button class="ripple-btn" onclick="shiftRemainingTasks(15)">+15m</button>
+            <button class="ripple-btn" onclick="shiftRemainingTasks(30)">+30m</button>
+            <button class="ripple-btn" onclick="shiftRemainingTasks(60)">+1 hr</button>
+            <button class="ripple-btn" onclick="shiftRemainingTasks(-15)">-15m</button>
+          </div>
+        </div>
+
+        <div class="section-row">
+          <h2 class="section-title">Today's Tasks</h2>
+          <span style="font-size:12px; font-weight:800; color:var(--text-secondary);" id="todaySummaryTxt">0/0 done</span>
+        </div>
+
+        <div class="chip-bar" id="todayFilterBar">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="pending">To Do</button>
+          <button class="chip" data-filter="done">Done</button>
+          <button class="chip" data-filter="high">🔥 Priority</button>
+        </div>
+
+        <div class="task-list" id="todayList"></div>
+      </section>
+
+      <!-- ==================== TAB 2: HAPPY PING v3.0 HUB ==================== -->
+      <section class="tab-view" id="tab-happyping">
+        <div class="section-row">
+          <h2 class="section-title">💗 Happy Ping Studio</h2>
+          <label class="switch" title="Turn Happy Pings ON / OFF">
+            <input type="checkbox" id="hpMasterToggle" checked onchange="hpToggleMaster(this.checked)" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="subtab-bar" id="hpSubtabBar">
+          <button class="subtab-btn active" data-hpview="control" onclick="hpSwitchSubtab('control')">Control &amp; DND</button>
+          <button class="subtab-btn" data-hpview="studio" onclick="hpSwitchSubtab('studio')">560+ Studio</button>
+          <button class="subtab-btn" data-hpview="themes" onclick="hpSwitchSubtab('themes')">Themes</button>
+        </div>
+
+        <!-- SUBTAB A: CONTROL, LOCKSCREEN POPUP TEST & DND MODE -->
+        <div id="hp-sub-control">
+          <!-- Status & Instant Trigger Card -->
+          <div class="panel-card" style="background:var(--hp-banner-bg);">
+            <div class="panel-head" style="margin-bottom:6px;">
+              <span id="hpControlStatus">● Active · Next ping ready</span>
+              <span class="badge" id="hpIntervalBadge">Every 60m</span>
+            </div>
+            <div style="font-size:12px; color:var(--text-secondary); margin-bottom:12px;" id="hpControlSub">
+              Wakes screen &amp; displays styled glass card automatically—even when locked.
+            </div>
+            <div class="hero-actions">
+              <button class="btn-solid-pink" onclick="hpTriggerNow(false)">✨ Ping Now</button>
+              <button class="btn-solid-accent" onclick="hpTriggerLockscreenTest()">📱 Test Screen-Off (5s)</button>
+            </div>
+          </div>
+
+          <!-- DND MODE (DO NOT DISTURB QUIET HOURS) -->
+          <div class="dnd-card" id="hpDndCard">
+            <div class="setting-row" style="padding:0; border:none;">
+              <div>
+                <div class="setting-name">🌙 DND Mode (Stop Happy Pings)</div>
+                <div class="setting-desc" id="hpDndSummary">Pause pings cleanly from 11:00 PM to 07:00 AM</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="hpDndToggle" checked onchange="hpUpdateDnd()" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="dnd-time-grid">
+              <div>
+                <label class="form-label">Stop From</label>
+                <input class="input tabular" type="time" id="hpDndStart" value="23:00" onchange="hpUpdateDnd()" />
+              </div>
+              <div>
+                <label class="form-label">Resume At</label>
+                <input class="input tabular" type="time" id="hpDndEnd" value="07:00" onchange="hpUpdateDnd()" />
+              </div>
+            </div>
+            <div style="margin-top:11px;">
+              <label class="form-label">Quiet Days (Tap to mute whole day)</label>
+              <div class="weekday-picker" id="hpQuietDaysPicker">
+                <button type="button" class="wk-btn" data-qday="0" onclick="hpToggleQuietDay(0)">S</button>
+                <button type="button" class="wk-btn" data-qday="1" onclick="hpToggleQuietDay(1)">M</button>
+                <button type="button" class="wk-btn" data-qday="2" onclick="hpToggleQuietDay(2)">T</button>
+                <button type="button" class="wk-btn" data-qday="3" onclick="hpToggleQuietDay(3)">W</button>
+                <button type="button" class="wk-btn" data-qday="4" onclick="hpToggleQuietDay(4)">T</button>
+                <button type="button" class="wk-btn" data-qday="5" onclick="hpToggleQuietDay(5)">F</button>
+                <button type="button" class="wk-btn" data-qday="6" onclick="hpToggleQuietDay(6)">S</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Snooze -->
+          <div class="panel-card">
+            <div class="panel-head">
+              <span>💤 Quick Snooze</span>
+              <button class="preset-pill" id="hpResumeBtn" style="display:none; background:var(--emerald-bright); color:#fff; border:none;" onclick="hpSnooze('resume')">▶ Resume Now</button>
+            </div>
+            <div class="ripple-btns">
+              <button class="ripple-btn" onclick="hpSnooze(15)">15m</button>
+              <button class="ripple-btn" onclick="hpSnooze(60)">1 hr</button>
+              <button class="ripple-btn" onclick="hpSnooze(120)">2 hr</button>
+              <button class="ripple-btn" onclick="hpSnooze('today')">Today</button>
+            </div>
+          </div>
+
+          <!-- Timing, Chime & Behavior -->
+          <div class="panel-card">
+            <div class="panel-head"><span>⏰ Timing, Sound &amp; Personalization</span></div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label">Ping Every</label>
+                <select class="select" id="hpIntervalSelect" onchange="hpUpdateScheduleSettings()">
+                  <option value="15">15 mins</option>
+                  <option value="30">30 mins</option>
+                  <option value="45">45 mins</option>
+                  <option value="60" selected>60 mins</option>
+                  <option value="90">90 mins</option>
+                  <option value="120">2 hours</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Auto-Close Card</label>
+                <select class="select" id="hpAutoCloseSelect" onchange="hpUpdateScheduleSettings()">
+                  <option value="0">Stay open</option>
+                  <option value="10">10 secs</option>
+                  <option value="15" selected>15 secs</option>
+                  <option value="25">25 secs</option>
+                  <option value="45">45 secs</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label">Ping Chime Sound</label>
+                <select class="select" id="hpSoundSelect" onchange="hpPreviewAndSaveSound()">
+                  <option value="chime">🔔 Soft Chime</option>
+                  <option value="bowl">🥣 Tibetan Bowl</option>
+                  <option value="water">💧 Water Drop</option>
+                  <option value="kalimba">🪵 Kalimba Pluck</option>
+                  <option value="chord">🎹 Warm Chord</option>
+                  <option value="silent">🔕 Silent</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Your Name ({name})</label>
+                <input class="input" id="hpUserName" type="text" placeholder="Optional name" onchange="hpUpdateScheduleSettings()" />
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">Play Sound on Popup</div>
+                <div class="setting-desc">Plays your chosen chime when popup appears</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="hpSoundToggle" checked onchange="hpUpdateScheduleSettings()" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">Gentle Vibration on Popup</div>
+                <div class="setting-desc">Short tactile buzz when Happy Ping wakes screen</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="hpVibrateToggle" checked onchange="hpUpdateScheduleSettings()" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="form-row-2" style="margin-top:8px;">
+              <div class="form-group">
+                <label class="form-label">Chime Volume (<span id="hpVolVal">65%</span>)</label>
+                <input class="range-slider" id="hpSoundVolume" type="range" min="10" max="100" value="65" oninput="hpUpdateVolumePreview(this.value)" onchange="hpPreviewAndSaveSound()" style="margin-top:8px;" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Daily Water Goal</label>
+                <select class="select" id="hpWaterGoalSelect" onchange="hpUpdateScheduleSettings()">
+                  <option value="6">6 glasses</option>
+                  <option value="8" selected>8 glasses</option>
+                  <option value="10">10 glasses</option>
+                  <option value="12">12 glasses</option>
+                </select>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">Morning &amp; Evening Smart Packs</div>
+                <div class="setting-desc">Serves warm Morning greeting &amp; 8 PM Wind-Down quotes</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="hpTimePacksToggle" checked onchange="hpUpdateScheduleSettings()" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">Adaptive Mood Engine</div>
+                <div class="setting-desc">Serves calmer quotes automatically when you feel Stressed</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="hpAdaptiveToggle" checked onchange="hpUpdateScheduleSettings()" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">Auto-Hold During Focus / Pomodoro</div>
+                <div class="setting-desc">Pauses Happy Pings while a Focus sprint is running</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="hpFocusHoldToggle" checked onchange="hpUpdateScheduleSettings()" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Android Screen-Off Wakeup Permission Checklist -->
+          <div class="panel-card">
+            <div class="panel-head">
+              <span>🔓 Android Screen-Off Popup Setup</span>
+              <button class="preset-pill" onclick="hpCheckPermissions()">Refresh</button>
+            </div>
+            <div style="font-size:11.5px; color:var(--text-secondary); margin-bottom:10px;">
+              For popups to wake your locked screen reliably on Android 13/14/15, allow these once:
+            </div>
+            <div class="setting-row">
+              <div><div class="setting-name">Full-Screen Lockscreen Popups</div><div class="setting-desc">Turns screen ON &amp; shows card when locked</div></div>
+              <button class="perm-pill need" id="permBtnFsi" onclick="hpOpenPerm('full_screen_intent')">Allow</button>
+            </div>
+            <div class="setting-row">
+              <div><div class="setting-name">Exact Alarm Timing</div><div class="setting-desc">Fires pings on exact schedule in sleep mode</div></div>
+              <button class="perm-pill need" id="permBtnExact" onclick="hpOpenPerm('exact_alarm')">Allow</button>
+            </div>
+            <div class="setting-row">
+              <div><div class="setting-name">Display Over Other Apps</div><div class="setting-desc">Lets card float smoothly while screen is ON</div></div>
+              <button class="perm-pill need" id="permBtnOverlay" onclick="hpOpenPerm('overlay')">Allow</button>
+            </div>
+            <div class="setting-row">
+              <div><div class="setting-name">Unrestricted Battery</div><div class="setting-desc">Prevents Android from killing alarms overnight</div></div>
+              <button class="perm-pill need" id="permBtnBattery" onclick="hpOpenPerm('battery')">Allow</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBTAB B: 560+ MESSAGE STUDIO, WEIGHTS, CUSTOM & FUTURE PINGS -->
+        <div id="hp-sub-studio" style="display:none;">
+          <!-- Custom Pings -->
+          <div class="panel-card">
+            <div class="panel-head"><span>⭐ My Custom Pings</span><span style="font-size:11px; color:var(--text-secondary);">Tokens: {name}, {timeOfDay}, {streak}</span></div>
+            <form onsubmit="hpAddCustomPing(event)" style="display:flex; gap:6px; margin-bottom:10px;">
+              <input class="input" id="hpCustomInput" type="text" placeholder="Write your own positive ping..." maxlength="180" />
+              <button class="btn-solid-pink" style="flex:0 0 auto; min-width:auto;" type="submit">+ Add</button>
+            </form>
+            <div id="hpCustomList"></div>
+          </div>
+
+          <!-- Future-Self Scheduled Pings -->
+          <div class="panel-card">
+            <div class="panel-head"><span>⏳ Future-Self Scheduled Pings</span></div>
+            <form onsubmit="hpAddScheduledPing(event)">
+              <input class="input" id="hpSchedText" type="text" placeholder="Message for your future self..." style="margin-bottom:8px;" required />
+              <div style="display:flex; gap:7px; margin-bottom:8px;">
+                <input class="input tabular" id="hpSchedDateTime" type="datetime-local" required />
+                <button class="btn-solid-accent" style="flex:0 0 auto; min-width:auto;" type="submit">Schedule</button>
+              </div>
+            </form>
+            <div id="hpScheduledList"></div>
+          </div>
+
+          <!-- Weighted 13-Category Mixer -->
+          <div class="panel-card">
+            <div class="panel-head"><span>🎛️ 13-Category Weight Mixer (560+ Quotes)</span></div>
+            <div id="hpCategoryMixer"></div>
+          </div>
+
+          <!-- Favorites & PNG Quote Card Exporter -->
+          <div class="panel-card">
+            <div class="panel-head"><span>❤️ Saved Favorites &amp; Wallpaper Exporter</span><span style="font-size:11px; color:var(--text-secondary);" id="hpFavCount">0 saved</span></div>
+            <div id="hpFavoritesList"></div>
+          </div>
+
+          <!-- Searchable 560+ Quote Library Browser -->
+          <div class="panel-card">
+            <div class="panel-head">
+              <span>📚 Browse 560+ Quote Library</span>
+              <button class="preset-pill" id="hpRestoreMutedBtn" style="display:none;" onclick="hpRestoreAllMuted()">Restore Muted (0)</button>
+            </div>
+            <div class="form-row-2" style="margin-bottom:9px;">
+              <input class="input" id="hpLibSearch" type="search" placeholder="Search quotes..." oninput="hpRenderLibrary()" />
+              <select class="select" id="hpLibCategory" onchange="hpRenderLibrary()">
+                <option value="all">All Categories</option>
+              </select>
+            </div>
+            <div style="font-size:11.5px; color:var(--text-secondary); margin-bottom:8px;" id="hpLibCount">Showing top matches</div>
+            <div id="hpLibraryList"></div>
+          </div>
+        </div>
+
+        <!-- SUBTAB C: 8 VISUAL THEMES & 4 LIFESTYLE PRESETS -->
+        <div id="hp-sub-themes" style="display:none;">
+          <div class="panel-card">
+            <div class="panel-head"><span>🎨 Visual Themes (App + Lockscreen Popup)</span></div>
+            <div class="theme-grid" id="hpThemeGrid"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head"><span>⚡ 1-Tap Happy Ping Lifestyle Presets</span></div>
+            <div id="hpPresetsList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: FOCUS & CALM STUDIO ==================== -->
+      <section class="tab-view" id="tab-focus">
+        <div class="subtab-bar cols-2" id="focusSubtabBar">
+          <button class="subtab-btn active" data-fview="task" onclick="switchFocusSubtab('task')">⏱ Task Focus</button>
+          <button class="subtab-btn" data-fview="calm" onclick="switchFocusSubtab('calm')">🌬️ Calm, SOS &amp; Mixer</button>
+        </div>
+
+        <!-- SUB A: DAYPULSE TASK FOCUS TIMER -->
+        <div id="focus-sub-task">
+          <div class="section-row">
+            <h2 class="section-title">Active Task Focus</h2>
+            <select class="select" id="focusTaskSelect" style="width:auto; max-width:56%; padding:7px 10px; font-size:12px;" onchange="selectFocusTask(this.value)"></select>
+          </div>
+
+          <div class="focus-card">
+            <span class="badge mode-alarm_vibrate" id="focusCatBadge">⚡ Focus Block</span>
+            <div style="font-size:17px; font-weight:900; margin-top:7px;" id="focusTaskTitle">Select a task to focus</div>
+            <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;" id="focusTaskSub">Tap Start for distraction-free focus</div>
+
+            <div class="focus-ring-wrap">
+              <svg viewBox="0 0 210 210">
+                <circle class="focus-ring-track" cx="105" cy="105" r="92"></circle>
+                <circle class="focus-ring-fill" id="focusRingFill" cx="105" cy="105" r="92" stroke-dasharray="578" stroke-dashoffset="0"></circle>
+              </svg>
+              <div class="focus-timer-center">
+                <div class="focus-time-readout tabular" id="focusTimeReadout">30:00</div>
+                <div class="focus-status-sub" id="focusStatusSub">Ready</div>
+              </div>
+            </div>
+
+            <div class="focus-controls">
+              <button class="btn-solid-accent" id="btnFocusToggle" onclick="toggleFocusTimer()">▶ Start Focus</button>
+              <button class="btn-solid-emerald" onclick="completeFocusedTask()">✓ Complete Task</button>
+              <button class="btn-soft" onclick="addFocusMinutes(5)">+5 min</button>
+              <button class="btn-soft" onclick="resetFocusTimer()">↺ Reset</button>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head"><span>🎧 Focus Aids</span></div>
+            <div class="setting-row">
+              <div><div class="setting-name">Spoken Voice Check-Ins</div><div class="setting-desc">Speaks task start, halfway mark &amp; finish</div></div>
+              <label class="switch">
+                <input type="checkbox" id="toggleVoiceGuide" checked onchange="toggleVoicePreference(this.checked)" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div><div class="setting-name">⚡ 5-Min Micro-Win</div><div class="setting-desc">Short on time? Do 5 mins to protect your streak</div></div>
+              <button class="btn-soft" style="padding:7px 11px;" onclick="startMicroWin()">Start 5m</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUB B: HAPPY PING CALM, SOS, BREATHING, EYE REST, POMODORO & AMBIENT MIXER -->
+        <div id="focus-sub-calm" style="display:none;">
+          <!-- Guided Breathing & 60s SOS Calm Reset -->
+          <div class="panel-card" style="text-align:center;">
+            <div class="panel-head">
+              <span>🌬️ Guided Breathing &amp; 60s SOS</span>
+              <button class="preset-pill" style="background:var(--rose-soft); color:var(--rose); border:none;" onclick="hpStartSos60()">🆘 60s SOS</button>
+            </div>
+            <div class="preset-row" style="justify-content:center; margin-bottom:6px;">
+              <button class="preset-pill active" id="brPat-box" onclick="hpSelectBreathPattern('box')">Box 4-4-4-4</button>
+              <button class="preset-pill" id="brPat-calm478" onclick="hpSelectBreathPattern('calm478')">4-7-8 Calm</button>
+              <button class="preset-pill" id="brPat-sigh" onclick="hpSelectBreathPattern('sigh')">Physio Sigh</button>
+            </div>
+            <div class="breathe-stage">
+              <div class="breathe-orb" id="hpBreatheOrb">
+                <span class="breathe-phase" id="hpBreathePhase">Ready</span>
+                <span class="breathe-sec tabular" id="hpBreatheSec">4</span>
+              </div>
+              <div style="font-size:12.5px; color:var(--text-secondary); min-height:20px; margin-bottom:10px;" id="hpBreathePrompt">
+                Drop your shoulders and soften your jaw.
+              </div>
+              <div style="display:flex; gap:8px; width:100%;">
+                <button class="btn-solid-pink" id="hpBreatheToggleBtn" onclick="hpToggleBreathing()">▶ Start Breathing</button>
+                <button class="btn-soft" onclick="hpStartEyeRest()">👁️ 20s Eye Rest</button>
+                <button class="btn-soft" onclick="hpStartPostureReset()">🪑 10s Posture</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pomodoro Focus Sync -->
+          <div class="panel-card">
+            <div class="panel-head">
+              <span>🍅 Pomodoro Sprint (Auto-Hold Pings)</span>
+              <span class="badge mode-alarm_vibrate" id="hpPomoMode">Focus</span>
+            </div>
+            <div class="preset-row" style="margin-bottom:10px;">
+              <button class="preset-pill active" onclick="hpSetPomoPreset(25,5,this)">25 / 5</button>
+              <button class="preset-pill" onclick="hpSetPomoPreset(50,10,this)">50 / 10</button>
+              <button class="preset-pill" onclick="hpSetPomoPreset(90,15,this)">90 / 15</button>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <div class="tabular" style="font-size:32px; font-weight:900;" id="hpPomoDisplay">25:00</div>
+              <div style="display:flex; gap:7px;">
+                <button class="btn-solid-accent" id="hpPomoBtn" style="min-width:92px;" onclick="hpTogglePomo()">▶ Start</button>
+                <button class="btn-soft" onclick="hpResetPomo()">↺</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4-Layer Offline Procedural Ambient Sound Mixer -->
+          <div class="panel-card">
+            <div class="panel-head">
+              <span>🎧 Offline Ambient Sound Mixer</span>
+              <button class="preset-pill" onclick="hpStopAllAmbient()">Mute All</button>
+            </div>
+            <div class="mixer-row">
+              <div class="mixer-head"><span>🌊 Brown Noise</span><span class="tabular" id="mixVal-brown">0%</span></div>
+              <input class="range-slider" id="mix-brown" type="range" min="0" max="100" value="0" oninput="hpSetAmbient('brown', this.value)" />
+            </div>
+            <div class="mixer-row">
+              <div class="mixer-head"><span>🌧️ Soft Rain</span><span class="tabular" id="mixVal-rain">0%</span></div>
+              <input class="range-slider" id="mix-rain" type="range" min="0" max="100" value="0" oninput="hpSetAmbient('rain', this.value)" />
+            </div>
+            <div class="mixer-row">
+              <div class="mixer-head"><span>🎹 Warm Lo-Fi Pad</span><span class="tabular" id="mixVal-drone">0%</span></div>
+              <input class="range-slider" id="mix-drone" type="range" min="0" max="100" value="0" oninput="hpSetAmbient('drone', this.value)" />
+            </div>
+            <div class="mixer-row">
+              <div class="mixer-head"><span>🧠 10Hz Alpha Binaural</span><span class="tabular" id="mixVal-binaural">0%</span></div>
+              <input class="range-slider" id="mix-binaural" type="range" min="0" max="100" value="0" oninput="hpSetAmbient('binaural', this.value)" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: ROUTINE (DAYPULSE MANAGER) ==================== -->
+      <section class="tab-view" id="tab-routine">
+        <div class="section-row">
+          <h2 class="section-title">Manage All Tasks</h2>
+          <button class="btn-soft" style="padding:6px 11px; font-size:12px;" onclick="openTaskModal()">+ New Task</button>
+        </div>
+
+        <input class="search-box" id="routineSearch" type="search" placeholder="🔍 Search any task by name or category..." oninput="renderRoutineTab()" />
+        <div class="week-strip" id="weekStrip"></div>
+
+        <div class="section-row" style="margin-top:4px;">
+          <span style="font-size:13px; font-weight:800; color:var(--accent);" id="selectedDayTitle">Today's Routine</span>
+          <button class="preset-pill" onclick="selectScheduleDay(-1)">Show All Days</button>
+        </div>
+
+        <div class="task-list" id="routineList"></div>
+
+        <div style="margin-top:18px;">
+          <h3 class="section-title" style="margin-bottom:8px;">1-Tap Starter Routines</h3>
+          <div class="template-card">
+            <div>
+              <div style="font-size:13.5px; font-weight:800;">⚡ All-Rounder Balanced Day</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">7 tasks: Hydrate, Workout, Deep Work, Lunch, Study, Finance, Sleep</div>
+            </div>
+            <button class="btn-solid-accent" style="flex:0 0 auto; min-width:auto; padding:8px 12px;" onclick="applyTemplate('allrounder')">Load</button>
+          </div>
+          <div class="template-card">
+            <div>
+              <div style="font-size:13.5px; font-weight:800;">🎯 Monk Mode Focus Day</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">6 tasks: Early Rise, 2x Focus Sprints, Reading, Tomorrow Plan</div>
+            </div>
+            <button class="btn-solid-accent" style="flex:0 0 auto; min-width:auto; padding:8px 12px;" onclick="applyTemplate('focus')">Load</button>
+          </div>
+          <div class="template-card">
+            <div>
+              <div style="font-size:13.5px; font-weight:800;">💪 Fitness &amp; Health Track</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">6 tasks: Warm Water, Workout, Protein Meal, Steps Walk, Mobility</div>
+            </div>
+            <button class="btn-solid-accent" style="flex:0 0 auto; min-width:auto; padding:8px 12px;" onclick="applyTemplate('fitness')">Load</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: UNIFIED REVIEW & WELLNESS INSIGHTS ==================== -->
+      <section class="tab-view" id="tab-review">
+        <div class="rank-card">
+          <div class="rank-icon" id="rankIcon">🚀</div>
+          <div style="flex:1;">
+            <div style="font-size:10.5px; font-weight:900; text-transform:uppercase; color:var(--accent);">All-Rounder Rank</div>
+            <div style="font-size:17px; font-weight:900;" id="rankTitle">Rising Starter</div>
+            <div style="font-size:12px; color:var(--text-secondary);" id="rankSub">Stay consistent to unlock Streak Shields!</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:10.5px; font-weight:800; color:var(--text-secondary);">Shields</div>
+            <div style="font-size:17px; font-weight:900;" id="shieldCount">🛡️ 1</div>
+          </div>
+        </div>
+
+        <div class="stats-2">
+          <div class="stat-tile">
+            <div class="stat-tile-lbl">Task Streak</div>
+            <div class="stat-tile-val tabular" id="progStreak">0 days</div>
+            <div class="stat-tile-sub" id="progBest">Best: 0 days</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-lbl">7-Day Average</div>
+            <div class="stat-tile-val tabular" id="progAvg">0%</div>
+            <div class="stat-tile-sub" id="progTotal">0 tasks done</div>
+          </div>
+        </div>
+
+        <!-- Hydration & Happy Ping Wellness Strip -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>💧 Today's Hydration &amp; Wellness</span>
+            <button class="btn-solid-accent" style="flex:0 0 auto; min-width:auto; padding:6px 11px; font-size:12px;" onclick="hpLogWater(1)">+1 Glass</button>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:7px;">
+            <span style="font-size:13px; font-weight:800;" id="hpWaterText">0 / 8 glasses today</span>
+            <span style="font-size:12px; font-weight:800; color:var(--pink);" id="hpWellCounts">💗 0 pings · 🌬️ 0 breaths</span>
+          </div>
+          <div class="cat-bar-bg"><div class="cat-bar-fill" id="hpWaterBar" style="width:0%; background:#06B6D4;"></div></div>
+        </div>
+
+        <!-- Energy-Routine Sync Curve -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>📈 Energy-Routine Sync Curve</span>
+            <span style="font-size:12px; color:var(--emerald);" id="energyAlignPct">Balanced</span>
+          </div>
+          <div class="energy-svg-wrap" id="energyCurveWrap"></div>
+          <div style="font-size:12px; color:var(--text-secondary);" id="energyTipText">Check off tasks across the day to map your real energy peaks.</div>
+        </div>
+
+        <!-- Last 7 Days Bar Chart -->
+        <div class="panel-card">
+          <div class="panel-head"><span>📊 Last 7 Days Task Completion</span></div>
+          <div class="bar-chart" id="weekBarChart"></div>
+        </div>
+
+        <!-- Interactive 28-Day Task History -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>🗓️ Tap Any Day to Review Tasks</span>
+            <span style="font-size:11px; color:var(--accent);" id="reviewDateLabel">Today</span>
+          </div>
+          <div class="heatmap-grid" id="heatmapGrid"></div>
+          <div style="margin-top:13px; padding-top:11px; border-top:1px dashed var(--border);" id="dayHistoryDetail"></div>
+        </div>
+
+        <!-- Happy Ping 90-Day Vibe Heatmap & Mood Mix -->
+        <div class="panel-card">
+          <div class="panel-head"><span>💗 Happy Ping 90-Day Vibe Heatmap</span><span style="font-size:11px; color:var(--pink);" id="hpMoodSummary">No check-ins yet</span></div>
+          <div class="vibe-grid-90" id="hpVibe90Grid"></div>
+        </div>
+
+        <!-- Private Offline Micro-Journal -->
+        <div class="panel-card">
+          <div class="panel-head"><span>📝 Private Offline Micro-Journal</span></div>
+          <form onsubmit="hpAddJournalEntry(event)" style="display:flex; gap:6px; margin-bottom:10px;">
+            <input class="input" id="hpJournalInput" type="text" placeholder="1-line reflection, win, or gratitude..." maxlength="180" />
+            <button class="btn-solid-emerald" style="flex:0 0 auto; min-width:auto;" type="submit">Save</button>
+          </form>
+          <div id="hpJournalList"></div>
+        </div>
+
+        <!-- Category Mastery -->
+        <div class="panel-card">
+          <div class="panel-head"><span>🎯 Task Category Mastery (Today)</span></div>
+          <div id="categoryBreakdown"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating New Task Button -->
+    <button class="fab" id="fabAdd" onclick="openTaskModal()">
+      <span style="font-size:19px; line-height:1;">+</span>
+      <span>New Task</span>
+    </button>
+
+    <!-- 5-Tab Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="today" onclick="switchTab('today')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+        <span>Today</span>
+      </button>
+      <button class="nav-btn" data-tab="happyping" onclick="switchTab('happyping')">
+        <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span>Happy Ping</span>
+      </button>
+      <button class="nav-btn" data-tab="focus" onclick="switchTab('focus')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/></svg>
+        <span>Focus</span>
+      </button>
+      <button class="nav-btn" data-tab="routine" onclick="switchTab('routine')">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Routine</span>
+      </button>
+      <button class="nav-btn" data-tab="review" onclick="switchTab('review')">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>Review</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== IN-APP HAPPY PING GLASS POPUP MODAL ==================== -->
+  <div class="modal-backdrop center" id="hpPopupModal" onclick="closeModalOnBackdrop(event, 'hpPopupModal')">
+    <div class="hp-popup-card" onclick="event.stopPropagation(); hpPauseCardAutoClose();">
+      <div class="hp-pop-accent" id="hpPopAccent"></div>
+      <div class="sheet-head" style="margin-bottom:4px;">
+        <span class="badge" id="hpPopBadge" style="font-size:12px; padding:5px 10px;">😊 Happiness</span>
+        <div style="display:flex; gap:6px;">
+          <button class="icon-close" style="width:32px; height:32px; font-size:13px;" onclick="hpToggleFavCurrent()" id="hpPopFavBtn" title="Favorite">☆</button>
+          <button class="icon-close" style="width:32px; height:32px; font-size:13px;" onclick="hpMuteCurrent()" title="Mute Quote">🔇</button>
+          <button class="icon-close" style="width:32px; height:32px; font-size:13px;" onclick="hpClosePopupCard()" title="Close">✕</button>
+        </div>
+      </div>
+
+      <div class="hp-pop-msg" id="hpPopMessage">Take a calm breath and smile gently.</div>
+
+      <div class="hp-mood-grid" id="hpPopMoodGrid">
+        <button class="hp-mood-btn" data-mood="great" onclick="hpPickMood('great', this)">😊 Great</button>
+        <button class="hp-mood-btn" data-mood="calm" onclick="hpPickMood('calm', this)">😌 Calm</button>
+        <button class="hp-mood-btn" data-mood="meh" onclick="hpPickMood('meh', this)">😐 Meh</button>
+        <button class="hp-mood-btn" data-mood="stressed" onclick="hpPickMood('stressed', this)">😮‍💨 Stressed</button>
+      </div>
+
+      <div class="hp-chip-grid">
+        <button class="hp-action-chip" onclick="hpLaunchBreatheFromCard()">🌬️ Breathe</button>
+        <button class="hp-action-chip" onclick="hpLaunchEyeFromCard()">👁️ 20s Eye</button>
+        <button class="hp-action-chip" onclick="hpLogWater(1)">💧 +1 Water</button>
+        <button class="hp-action-chip" onclick="hpShufflePopupNext()">🔀 Next</button>
+        <button class="hp-action-chip" onclick="hpExportCurrentPng()">🎨 Save PNG</button>
+        <button class="hp-action-chip" onclick="hpSnooze(15); hpClosePopupCard();">💤 15m</button>
+      </div>
+
+      <form onsubmit="hpQuickJournalFromCard(event)" style="display:flex; gap:6px;">
+        <input class="input" id="hpCardNoteInput" type="text" placeholder="📝 Quick 1-line note..." style="padding:8px 10px; font-size:12.5px;" />
+        <button class="btn-solid-emerald" style="flex:0 0 auto; min-width:auto; padding:8px 12px;" type="submit">Save</button>
+      </form>
+
+      <div class="hp-pop-bar" id="hpPopBarWrap">
+        <div class="hp-pop-bar-fill" id="hpPopBarFill" style="width:100%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADD / EDIT DAYPULSE TASK SHEET ==================== -->
+  <div class="modal-backdrop" id="taskModalBackdrop" onclick="closeModalOnBackdrop(event, 'taskModalBackdrop')">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-title" id="modalTitle">Add New Task</div>
+        <button class="icon-close" onclick="closeTaskModal()" aria-label="Close">✕</button>
+      </div>
+
+      <form id="taskForm" onsubmit="saveTaskForm(event)">
+        <input type="hidden" id="taskId" />
+        <div class="form-group">
+          <label class="form-label">Task Name</label>
+          <input class="input" id="taskTitle" type="text" placeholder="e.g. Morning Walk, Study, Take Medicine" required maxlength="80" />
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Start Time</label>
+            <input class="input tabular" id="taskTime" type="time" required value="08:00" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Duration</label>
+            <select class="select" id="taskDuration">
+              <option value="15">15 mins</option>
+              <option value="30" selected>30 mins</option>
+              <option value="45">45 mins</option>
+              <option value="60">1 hour</option>
+              <option value="90">1.5 hours</option>
+              <option value="120">2 hours</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="preset-row" style="margin-top:-5px; margin-bottom:12px;">
+          <button type="button" class="preset-pill" onclick="setQuickTime('07:00')">🌅 7:00 AM</button>
+          <button type="button" class="preset-pill" onclick="setQuickTime('09:30')">💼 9:30 AM</button>
+          <button type="button" class="preset-pill" onclick="setQuickTime('13:30')">🍽️ 1:30 PM</button>
+          <button type="button" class="preset-pill" onclick="setQuickTime('18:00')">🏃 6:00 PM</button>
+          <button type="button" class="preset-pill" onclick="setQuickTime('22:00')">🌙 10:00 PM</button>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select class="select" id="taskCategory">
+              <option value="Work">💼 Work</option>
+              <option value="Health">💪 Health</option>
+              <option value="Study">📚 Study</option>
+              <option value="Personal">🌿 Personal</option>
+              <option value="Habit">⚡ Habit</option>
+              <option value="Finance">💰 Finance</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Priority</label>
+            <select class="select" id="taskPriority">
+              <option value="normal">Normal</option>
+              <option value="high">🔥 High Priority</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">How Should DayPulse Alert You?</label>
+          <div class="alert-grid">
+            <button type="button" class="alert-opt selected" data-mode="alarm_vibrate" onclick="selectAlertMode('alarm_vibrate')">
+              <span class="alert-opt-ico">🔔</span>
+              <div><div class="alert-opt-name">Alarm + Buzz</div><div class="alert-opt-sub">Ring &amp; Vibrate</div></div>
+            </button>
+            <button type="button" class="alert-opt" data-mode="alarm" onclick="selectAlertMode('alarm')">
+              <span class="alert-opt-ico">🔊</span>
+              <div><div class="alert-opt-name">Alarm Only</div><div class="alert-opt-sub">Sound, No Buzz</div></div>
+            </button>
+            <button type="button" class="alert-opt" data-mode="vibrate" onclick="selectAlertMode('vibrate')">
+              <span class="alert-opt-ico">📳</span>
+              <div><div class="alert-opt-name">Vibrate Only</div><div class="alert-opt-sub">Silent + Buzz</div></div>
+            </button>
+            <button type="button" class="alert-opt" data-mode="silent" onclick="selectAlertMode('silent')">
+              <span class="alert-opt-ico">🔕</span>
+              <div><div class="alert-opt-name">Silent Alert</div><div class="alert-opt-sub">Quiet Banner</div></div>
+            </button>
+            <button type="button" class="alert-opt full-span" data-mode="escalate" onclick="selectAlertMode('escalate')">
+              <span class="alert-opt-ico">⚡</span>
+              <div>
+                <div class="alert-opt-name">3-Stage Smart Escalation</div>
+                <div class="alert-opt-sub">0m Banner → +2m Vibrate → +5m Full Alarm if unchecked</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <label class="form-label" style="margin:0;">Repeat Days</label>
+            <div style="display:flex; gap:5px;">
+              <button type="button" class="preset-pill" onclick="setWeekdayPicker([0,1,2,3,4,5,6])">Every Day</button>
+              <button type="button" class="preset-pill" onclick="setWeekdayPicker([1,2,3,4,5])">Weekdays</button>
+              <button type="button" class="preset-pill" onclick="setWeekdayPicker([0,6])">Weekend</button>
+            </div>
+          </div>
+          <div class="weekday-picker" id="weekdayPicker">
+            <button type="button" class="wk-btn active" data-day="0">S</button>
+            <button type="button" class="wk-btn active" data-day="1">M</button>
+            <button type="button" class="wk-btn active" data-day="2">T</button>
+            <button type="button" class="wk-btn active" data-day="3">W</button>
+            <button type="button" class="wk-btn active" data-day="4">T</button>
+            <button type="button" class="wk-btn active" data-day="5">F</button>
+            <button type="button" class="wk-btn active" data-day="6">S</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Note (Optional)</label>
+          <input class="input" id="taskNote" type="text" placeholder="Any small detail or reminder..." maxlength="140" />
+        </div>
+
+        <div class="sheet-footer">
+          <button type="button" class="btn-danger" id="btnDeleteModal" style="display:none;" onclick="deleteTaskFromModal()">🗑️ Delete</button>
+          <button type="button" class="btn-soft" id="btnDuplicateModal" style="display:none;" onclick="duplicateTaskFromModal()">Copy</button>
+          <button type="submit" class="btn-solid-accent" style="padding:12px;">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS & ALERT TEST SHEET ==================== -->
+  <div class="modal-backdrop" id="settingsModalBackdrop" onclick="closeModalOnBackdrop(event, 'settingsModalBackdrop')">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-title">⚙️ Settings &amp; Alert Tests</div>
+        <button class="icon-close" onclick="closeSettingsModal()">✕</button>
+      </div>
+
+      <div class="panel-card" style="box-shadow:none; margin-bottom:11px;">
+        <div class="panel-head"><span>Test Phone Alerts</span><span style="font-size:11px; color:var(--accent);" id="envBadge">Web Preview</span></div>
+        <div class="test-grid">
+          <button class="test-btn" onclick="testAlertMode('alarm_vibrate')"><span style="font-size:19px;">🔔</span>Alarm</button>
+          <button class="test-btn" onclick="testAlertMode('vibrate')"><span style="font-size:19px;">📳</span>Vibrate</button>
+          <button class="test-btn" onclick="testAlertMode('silent')"><span style="font-size:19px;">🔕</span>Silent</button>
+        </div>
+      </div>
+
+      <div class="panel-card" style="box-shadow:none; margin-bottom:11px;">
+        <div class="setting-row">
+          <div><div class="setting-name">Theme Palette</div><div class="setting-desc">Crisp White, Black, or Happy Ping Glass Themes</div></div>
+          <select class="select" id="settingTheme" style="width:auto; padding:8px 10px;" onchange="setTheme(this.value)">
+            <option value="light">☀️ Crisp White</option>
+            <option value="aurora-light">🌸 Aurora Light</option>
+            <option value="warm-sunset">🌅 Warm Sunset</option>
+            <option value="dark">🌙 Obsidian Black</option>
+            <option value="aurora-dark">✨ Aurora Dark</option>
+            <option value="midnight-calm">🌌 Midnight Calm</option>
+            <option value="forest-mist">🌲 Forest Mist</option>
+            <option value="minimal-ink">🖤 Minimal Ink</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-name">Default Alarm Snooze</div><div class="setting-desc">For DayPulse task alarms</div></div>
+          <select class="select" id="settingSnooze" style="width:auto; padding:8px 10px;" onchange="updateSettings()">
+            <option value="5">5 mins</option>
+            <option value="10">10 mins</option>
+            <option value="15">15 mins</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-name">Flip Phone Down to Snooze</div><div class="setting-desc">Turn phone face-down while alarm rings</div></div>
+          <label class="switch">
+            <input type="checkbox" id="settingFlipSnooze" checked onchange="updateSettings()" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-name">Sync All Android Alarms</div><div class="setting-desc" id="permStatusText">Resync DayPulse + Happy Ping schedules</div></div>
+          <button class="btn-soft" style="padding:7px 12px;" onclick="requestAndResyncAlarms()">Sync</button>
+        </div>
+      </div>
+
+      <div class="panel-card" style="box-shadow:none; margin-bottom:0;">
+        <div class="setting-row">
+          <div><div class="setting-name">Full Offline Backup</div><div class="setting-desc">Saves DayPulse tasks + Happy Ping studio &amp; journal</div></div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-soft" style="padding:7px 10px;" onclick="exportBackup()">Export</button>
+            <label class="btn-soft" style="padding:7px 10px; cursor:pointer;">Import<input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" /></label>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-name" style="color:var(--rose);">Reset All Data</div><div class="setting-desc">Clear tasks &amp; wellness history</div></div>
+          <button class="btn-danger" style="padding:7px 12px; font-size:12px;" onclick="resetAllData()">Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FULL-SCREEN DAYPULSE TASK ALARM ==================== -->
+  <div class="alarm-overlay" id="alarmOverlay">
+    <div class="alarm-circle" id="alarmOverlayIcon">🔔</div>
+    <div class="alarm-time-big tabular" id="alarmOverlayTime">07:00 AM</div>
+    <div class="alarm-title-big" id="alarmOverlayTitle">Morning Workout</div>
+    <div class="alarm-note-big" id="alarmOverlayNote">Time to start your scheduled task!</div>
+    <div class="alarm-btns">
+      <button class="btn-alarm-done" onclick="completeFromAlarm()">✓ Mark Done &amp; Stop</button>
+      <button class="btn-alarm-snooze" id="btnSnoozeAlarm" onclick="snoozeFromAlarm()">Snooze 5 mins</button>
+      <button class="btn-alarm-snooze" style="border-color:transparent; background:transparent; opacity:0.8;" onclick="dismissAlarm()">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- ==================== IN-APP CONFIRMATION SHEET (NATIVE FEEL) ==================== -->
+  <div class="modal-backdrop center" id="confirmModalBackdrop" onclick="closeModalOnBackdrop(event, 'confirmModalBackdrop')">
+    <div class="hp-popup-card" style="max-width:360px;" onclick="event.stopPropagation()">
+      <div class="sheet-head" style="margin-bottom:8px;">
+        <div class="sheet-title" id="confirmModalTitle">Confirm Action</div>
+        <button class="icon-close" onclick="closeConfirmModal()">✕</button>
+      </div>
+      <div style="font-size:13.5px; color:var(--text-secondary); margin-bottom:18px; line-height:1.5;" id="confirmModalMsg">Are you sure?</div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-soft" style="flex:1;" onclick="closeConfirmModal()">Cancel</button>
+        <button class="btn-solid-accent" style="flex:1;" id="confirmModalOkBtn" onclick="runConfirmModalOk()">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST (FIXED, EMPTY ON LOAD, TAP TO DISMISS) ==================== -->
+  <div class="toast" id="toastEl" onclick="hideToast()">
+    <span id="toastMsg"></span>
+    <button class="toast-action-btn" id="toastActionBtn" style="display:none;" onclick="event.stopPropagation(); runToastAction()">Undo</button>
+  </div>
+
+  <script src="hp_messages.js"></script>
+  <script src="hp_audio.js"></script>
+  <script src="app.js"></script>
+  <script src="hp_engine.js"></script>
+</body>
+</html>
