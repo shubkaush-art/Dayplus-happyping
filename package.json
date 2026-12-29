@@ -1,0 +1,21 @@
+{
+  "name": "daypulse-happyping",
+  "version": "3.1.0",
+  "description": "DayPulse + Happy Ping v3.1 Final \u2014 All-Rounder Reminder, Native Lockscreen Wakeup Popups, DND Mode, Focus & Calm OS",
+  "private": true,
+  "scripts": {
+    "cap:add": "npx cap add android",
+    "cap:configure": "node scripts/configure-android.js",
+    "cap:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/haptics": "^6.0.2",
+    "@capacitor/local-notifications": "^6.1.1",
+    "@capacitor/status-bar": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}
